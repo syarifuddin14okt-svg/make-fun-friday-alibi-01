@@ -6,13 +6,27 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 const LINE =
-  "I deleted Friday's backup, but the error log is timestamped 4:59 PM, so this is officially Monday's problem now.";
+  "I deleted Friday's backup at 4:59 PM and auto-closed the ticket as 'resolved' — my runbook says anything after 5 PM is Monday's problem.";
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
-writeFileSync(join(OUTPUT_DIR, 'entry.txt'), LINE, 'utf8');
+const outPath = join(OUTPUT_DIR, 'entry.txt');
+writeFileSync(outPath, LINE, 'utf8');
+
+// Self-check the gate before exiting: the entry must be UTF-8 text of
+// 1-160 characters, a single line, and not only whitespace. Fail loudly
+// instead of shipping an invalid entry.
+const written = readFileSync(outPath, 'utf8');
+if (
+  written.length < 1 ||
+  written.length > 160 ||
+  written.trim().length === 0 ||
+  written.includes('\n')
+) {
+  throw new Error(`entry.txt failed the gate: ${written.length} chars`);
+}
